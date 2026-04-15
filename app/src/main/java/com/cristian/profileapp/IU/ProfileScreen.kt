@@ -1,10 +1,13 @@
-package com.cristian.profileapp.IU
+package com.cristian.profileapp.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +43,7 @@ fun ProfileScreen(viewModelInstance: ProfileViewModel = viewModel()) {
     val showPastimes by viewModelInstance.showPastimes.collectAsState()
     val showSports by viewModelInstance.showSports.collectAsState()
     val showInterests by viewModelInstance.showInterests.collectAsState()
+    val context = LocalContext.current
 
     val gradientBackground = Brush.verticalGradient(
         colors = listOf(Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364))
@@ -168,7 +173,20 @@ fun ProfileScreen(viewModelInstance: ProfileViewModel = viewModel()) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(profile.hobbies) { hobby ->
-                        ChipItem(text = hobby, color = Color(0xFF4FC3F7))
+                        val url = when (hobby) {
+                            "Ver Stand-up Comedy" -> "https://www.instagram.com/explore/tags/standupcomedy/"
+                            "Hacer Stand-up Comedy" -> "https://wa.me/"
+                            else -> null
+                        }
+                        ChipItem(
+                            text = hobby,
+                            color = Color(0xFF4FC3F7),
+                            url = url,
+                            onLinkClick = { link ->
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                                context.startActivity(intent)
+                            }
+                        )
                     }
                 }
             }
@@ -345,18 +363,41 @@ fun InfoRow(icon: ImageVector, label: String, value: String) {
 }
 
 @Composable
-fun ChipItem(text: String, color: Color) {
+fun ChipItem(
+    text: String,
+    color: Color,
+    url: String? = null,
+    onLinkClick: ((String) -> Unit)? = null
+) {
+    val isClickable = url != null && onLinkClick != null
     Surface(
         shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.2f)
+        color = if (isClickable) color.copy(alpha = 0.3f) else color.copy(alpha = 0.2f),
+        modifier = if (isClickable) {
+            Modifier.clickable { onLinkClick!!(url!!) }
+        } else Modifier
     ) {
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            color = color,
-            fontWeight = FontWeight.Medium,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
+        ) {
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                color = color,
+                fontWeight = FontWeight.Medium
+            )
+            if (isClickable) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = if (url!!.contains("instagram")) Icons.Default.CameraAlt
+                    else Icons.Default.Chat,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
     }
 }
 
